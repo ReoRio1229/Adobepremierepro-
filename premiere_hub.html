@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Premiere Pro 学習ハブ</title>
+<style>
+  :root {
+    --surface-0: #f0ede6;
+    --surface-1: #f7f5f0;
+    --surface-2: #ffffff;
+    --text-primary: #1a1a18;
+    --text-secondary: #5f5e5a;
+    --text-muted: #888780;
+    --border: rgba(0,0,0,0.12);
+    --border-strong: rgba(0,0,0,0.2);
+    --bg-accent: #e6f1fb;
+    --bg-success: #eaf3de;
+    --bg-warn: #fdf1de;
+    --text-accent: #185fa5;
+    --text-success: #3b6d11;
+    --text-warn: #8a5211;
+    --fill-accent: #378add;
+    --fill-success: #639922;
+    --fill-warn: #BA7517;
+    --on-accent: #fff;
+    --on-success: #fff;
+    --on-warn: #fff;
+    --border-accent: #85b7eb;
+    --border-success: #97c459;
+    --border-warn: #d9a463;
+    --radius: 8px;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: 'SF Mono', 'Menlo', monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface-0: #1a1a18;
+      --surface-1: #242422;
+      --surface-2: #2c2c2a;
+      --text-primary: #f0ede6;
+      --text-secondary: #b4b2a9;
+      --text-muted: #888780;
+      --border: rgba(255,255,255,0.1);
+      --border-strong: rgba(255,255,255,0.18);
+      --bg-accent: #042c53;
+      --bg-success: #173404;
+      --bg-warn: #3a2708;
+      --text-accent: #85b7eb;
+      --text-success: #97c459;
+      --text-warn: #e8b46a;
+      --fill-accent: #378add;
+      --fill-success: #639922;
+      --fill-warn: #BA7517;
+      --border-accent: #185fa5;
+      --border-success: #3b6d11;
+      --border-warn: #8a5211;
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--surface-0);
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  .app-header {
+    background: var(--surface-2);
+    border-bottom: 0.5px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .app-icon {
+    width: 36px; height: 36px; border-radius: 8px;
+    background: #9999FF;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .app-title { font-size: 17px; font-weight: 500; }
+  .app-sub { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+  .progress-pill {
+    margin-left: auto;
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    background: var(--bg-success);
+    color: var(--text-success);
+    border: 0.5px solid var(--border-success);
+    font-weight: 500;
+  }
+  .progress-pill.in-progress {
+    background: var(--bg-accent);
+    color: var(--text-accent);
+    border-color: var(--border-accent);
+  }
+
+  .main {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 24px 20px;
+  }
+
+  .tab-bar {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 20px;
+    background: var(--surface-1);
+    padding: 4px;
+    border-radius: 10px;
+    border: 0.5px solid var(--border);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tab {
+    flex: 1;
+    min-width: 80px;
+    padding: 8px 6px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--text-secondary);
+    border-radius: 7px;
+    font-family: var(--font-sans);
+    transition: all .15s;
+    white-space: nowrap;
+  }
+  .tab.active {
+    background: var(--surface-2);
+    color: var(--text-primary);
+    font-weight: 500;
+    border: 0.5px solid var(--border);
+  }
+  .tab:hover:not(.active) {
+    background: var(--surface-1);
+    color: var(--text-primary);
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ============ ROADMAP ============ */
+  .roadmap { display: flex; flex-direction: column; gap: 12px; }
+  .stage {
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--surface-2);
+  }
+  .stage-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .stage-head:hover { background: var(--surface-1); }
+  .stage.done .stage-head { background: var(--bg-success); }
+  .stage.done .stage-head:hover { filter: brightness(0.97); }
+  .stage.current .stage-head { background: var(--bg-warn); }
+  .stage.current .stage-head:hover { filter: brightness(0.97); }
+  .stage-num {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 500; flex-shrink: 0;
+  }
+  .stage.done .stage-num { background: var(--fill-success); color: var(--on-success); }
+  .stage.current .stage-num { background: var(--fill-warn); color: var(--on-warn); }
+  .stage.todo .stage-num {
+    background: var(--surface-1); color: var(--text-secondary);
+    border: 0.5px solid var(--border-strong);
+  }
+  .stage-title { font-size: 15px; font-weight: 500; flex: 1; }
+  .stage-badge {
+    font-size: 11px; padding: 3px 8px; border-radius: 20px; font-weight: 500;
+    white-space: nowrap;
+  }
+  .stage.done .stage-badge { background: var(--bg-success); color: var(--text-success); }
+  .stage.current .stage-badge { background: var(--bg-warn); color: var(--text-warn); border: 0.5px solid var(--border-warn); }
+  .stage.todo .stage-badge {
+    background: var(--surface-1); color: var(--text-muted);
+    border: 0.5px solid var(--border);
+  }
+  .stage-chevron { font-size: 12px; color: var(--text-muted); transition: transform .2s; }
+  .stage.open .stage-chevron { transform: rotate(180deg); }
+  .stage-body { display: none; padding: 0 16px 14px; }
+  .stage.open .stage-body { display: block; }
+  .skill-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .skill-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--surface-1);
+    font-size: 13px;
+    border: 0.5px solid transparent;
+  }
+  .skill-label { flex: 1; }
+  .skill-check {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+    margin-left: auto; flex-shrink: 0;
+    border: 1.5px solid var(--border-strong);
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .skill-check:hover:not(.done) { border-color: var(--border-accent); }
+  .skill-check.done { background: var(--fill-success); color: var(--on-success); border-color: var(--fill-success); }
+
+  .add-skill-btn {
+    margin-top: 4px;
+    padding: 8px 12px;
+    border: 1.5px dashed var(--border-strong);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 12px;
+    cursor: pointer;
+    font-family: var(--font-sans);
+    text-align: center;
+  }
+  .add-skill-btn:hover { border-color: var(--border-accent); color: var(--text-accent); }
+  .add-skill-form { display: flex; gap: 6px; margin-top: 4px; }
+  .add-skill-input {
+    flex: 1; padding: 8px 10px; border: 0.5px solid var(--border); border-radius: 8px;
+    font-size: 12px; font-family: var(--font-sans); background: var(--surface-2); color: var(--text-primary);
+    outline: none;
+  }
+  .add-skill-input:focus { border-color: var(--border-accent); }
+  .add-skill-confirm, .add-skill-cancel {
+    padding: 8px 10px; border-radius: 8px; font-size: 12px; cursor: pointer; font-family: var(--font-sans);
+  }
+  .add-skill-confirm { background: var(--fill-accent); color: #fff; border: none; }
+  .add-skill-cancel { background: var(--surface-1); color: var(--text-secondary); border: 0.5px solid var(--border); }
+
+  .complete-banner {
+    margin-top: 14px; padding: 14px 16px;
+    background: var(--bg-success);
+    border-radius: 10px;
+    border: 0.5px solid var(--border-success);
+    font-size: 13px; color: var(--text-success); line-height: 1.6;
+  }
+
+  /* ============ INTERFACE ============ */
+  .interface-map {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16/9;
+    background: #1a1a2e;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 0.5px solid var(--border);
+  }
+  .pp-header {
+    position: absolute; top: 0; left: 0; right: 0; height: 22px;
+    background: #0f0f1a;
+    display: flex; align-items: center; padding: 0 10px; gap: 6px;
+  }
+  .pp-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .pp-app-name { font-size: 11px; color: rgba(255,255,255,0.35); margin-left: 8px; }
+  .zone {
+    position: absolute;
+    border: 1.5px solid transparent;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all .15s;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center;
+  }
+  .zone:hover { filter: brightness(1.35); }
+  .zone.selected { filter: brightness(1.6); border-width: 2px; }
+  .zone-label {
+    font-size: 10px; font-weight: 500;
+    color: rgba(255,255,255,0.75);
+    pointer-events: none; line-height: 1.4;
+  }
+  .zone.z-source   { top:5%; left:0%;    width:25%; height:50%; border-color:#7F77DD; background:rgba(83,74,183,0.18); }
+  .zone.z-program  { top:5%; left:25.5%; width:40%; height:50%; border-color:#1D9E75; background:rgba(29,158,117,0.14); }
+  .zone.z-controls { top:5%; left:66%;   width:34%; height:50%; border-color:#BA7517; background:rgba(186,117,23,0.14); }
+  .zone.z-project  { top:57%; left:0%;   width:22%; height:40%; border-color:#D4537E; background:rgba(212,83,126,0.14); }
+  .zone.z-timeline { top:57%; left:22.5%; width:77.5%; height:40%; border-color:#D85A30; background:rgba(216,90,48,0.12); }
+
+  .zone-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px;
+  }
+  .zone-btn {
+    padding: 10px 12px; border: 0.5px solid var(--border);
+    border-radius: 8px; background: var(--surface-2);
+    cursor: pointer; font-size: 12px; text-align: left;
+    font-family: var(--font-sans); transition: all .1s;
+    color: var(--text-secondary);
+  }
+  .zone-btn:hover, .zone-btn.active {
+    border-color: var(--border-accent);
+    background: var(--bg-accent);
+    color: var(--text-accent);
+  }
+  .zone-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    display: inline-block; margin-right: 6px;
+  }
+  .info-panel {
+    margin-top: 12px; padding: 16px;
+    border-radius: 10px;
+    border: 0.5px solid var(--border-accent);
+    background: var(--bg-accent);
+    min-height: 90px; transition: all .2s;
+  }
+  .info-title { font-size: 14px; font-weight: 500; color: var(--text-accent); margin-bottom: 6px; }
+  .info-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.65; }
+  .info-tips { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .tip-tag {
+    font-size: 11px; padding: 3px 10px;
+    background: var(--surface-2); border: 0.5px solid var(--border);
+    border-radius: 20px; color: var(--text-secondary);
+  }
+
+  /* ============ SHORTCUTS ============ */
+  .shortcut-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sc-card {
+    background: var(--surface-2); border: 0.5px solid var(--border);
+    border-radius: 10px; padding: 14px 16px;
+  }
+  .sc-category {
+    font-size: 11px; color: var(--text-muted); margin-bottom: 10px;
+    text-transform: uppercase; letter-spacing: .06em;
+  }
+  .sc-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 5px 0; border-bottom: 0.5px solid var(--border);
+  }
+  .sc-row:last-child { border-bottom: none; }
+  .sc-name { font-size: 12px; color: var(--text-secondary); }
+  .sc-key {
+    font-family: var(--font-mono); font-size: 11px;
+    background: var(--surface-1); border: 0.5px solid var(--border-strong);
+    border-radius: 4px; padding: 2px 7px; color: var(--text-primary);
+  }
+
+  /* ============ GLOSSARY ============ */
+  .term-search {
+    width: 100%; padding: 10px 14px;
+    border: 0.5px solid var(--border); border-radius: 8px;
+    font-size: 13px; font-family: var(--font-sans);
+    background: var(--surface-2); color: var(--text-primary);
+    margin-bottom: 12px; outline: none;
+  }
+  .term-search:focus { border-color: var(--border-accent); }
+  .terms-list { display: flex; flex-direction: column; gap: 8px; }
+  .term-item {
+    padding: 12px 16px; background: var(--surface-2);
+    border-radius: 8px; border: 0.5px solid var(--border);
+  }
+  .term-item.hidden { display: none; }
+  .term-word { font-size: 13px; font-weight: 500; margin-bottom: 3px; }
+  .term-def { font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
+
+  /* ============ EXPORT ============ */
+  .export-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .export-card {
+    background: var(--surface-2); border: 0.5px solid var(--border);
+    border-radius: 10px; padding: 16px;
+  }
+  .export-platform {
+    font-size: 14px; font-weight: 500; margin-bottom: 12px;
+    padding-bottom: 10px; border-bottom: 0.5px solid var(--border);
+  }
+  .export-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 4px 0; font-size: 12px;
+  }
+  .export-key { color: var(--text-secondary); }
+  .export-val {
+    font-family: var(--font-mono); font-size: 11px;
+    font-weight: 500; color: var(--text-primary);
+  }
+  .export-note {
+    margin-top: 12px; padding: 12px 14px;
+    background: var(--surface-1); border-radius: 10px;
+    border: 0.5px solid var(--border);
+    font-size: 12px; color: var(--text-secondary); line-height: 1.65;
+  }
+
+  @media (max-width: 580px) {
+    .shortcut-grid, .export-grid { grid-template-columns: 1fr; }
+    .zone-grid { grid-template-columns: 1fr 1fr; }
+    .app-sub { display: none; }
+    .main { padding: 16px 12px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="app-icon">🎬</div>
+  <div>
+    <div class="app-title">Premiere Pro 学習ハブ</div>
+    <div class="app-sub">YouTube & Instagram Reels 編集マスターロードマップ</div>
+  </div>
+  <div class="progress-pill">全4ステップ完了 ✓</div>
+</header>
+
+<main class="main">
+
+  <div class="tab-bar" role="tablist">
+    <button class="tab active" role="tab" onclick="switchTab('roadmap')">🗺 ロードマップ</button>
+    <button class="tab" role="tab" onclick="switchTab('interface')">🖥 インターフェース</button>
+    <button class="tab" role="tab" onclick="switchTab('shortcuts')">⌨️ ショートカット</button>
+    <button class="tab" role="tab" onclick="switchTab('terms')">📖 用語集</button>
+    <button class="tab" role="tab" onclick="switchTab('export')">📤 書き出し</button>
+  </div>
+
+  <!-- ロードマップ -->
+  <div id="panel-roadmap" class="panel active" role="tabpanel">
+    <div class="roadmap">
+
+      <div class="stage done" id="s1">
+        <div class="stage-head" onclick="toggleStage('s1')">
+          <div class="stage-num">1</div>
+          <div class="stage-title">基本操作をマスター</div>
+          <div class="stage-badge">✓ 完了</div>
+          <span class="stage-chevron">▼</span>
+        </div>
+        <div class="stage-body">
+          <div class="skill-list">
+            <div class="skill-item" data-skill-id="s1-1">
+              <span class="skill-label">📁 メディアのインポート</span>
+              <div class="skill-check done" onclick="toggleSkill('s1-1', this)">✓</div>
+            </div>
+            <div class="skill-item" data-skill-id="s1-2">
+              <span class="skill-label">✂️ タイムライン編集・カット（⌘K）</span>
+              <div class="skill-check done" onclick="toggleSkill('s1-2', this)">✓</div>
+            </div>
+            <div class="skill-item" data-skill-id="s1-3">
+              <span class="skill-label">🎨 Lumetriカラー・LUT適用</span>
+              <div class="skill-check done" onclick="toggleSkill('s1-3', this)">✓</div>
+            </div>
+            <div class="skill-item" data-skill-id="s1-4">
+              <span class="skill-label">💬 自動字幕（音声テキスト変換）</span>
+              <div class="skill-check done" onclick="toggleSkill('s1-4', this)">✓</div>
+            </div>
+            <div class="skill-item" data-skill-id="s1-5">
+              <span class="skill-label">🎵 BGMフェードイン/アウト・ノイズ低減</span>
+              <div class="skill-check done" onclick="toggleSkill('s1-5', this)">✓</div>
+            </div>
+            <button class="add-skill-btn" id="add-btn-s1" type="button" onclick="showAddSkillForm('s1')">＋ スキルを追加</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage done" id="s2">
+        <div class="stage-head" onclick="toggleStage('s2')">
+          <div class="stage-num">2</div>
+          <div class="stage-title">ビジュアルの磨き上げ</div>
+          <div class="stage-badge">✓ 完了</div>
+          <span class="stage-chevron">▼</span>
+        </div>
+        <div class="stage-body">
+          <div class="skill-list">
+            <div class="skill-item" data-skill-id="s2-1">
+              <span class="skill-label">🎬 テンポ編集・リズム合わせ</span>
+              <div class="skill-check done" onclick="toggleSkill('s2-1', this)">✓</div>
+            </div>
+            <div class="skill-item" data-skill-id="s2-2">
+              <span class="skill-label">🔍 ズームアニメーション（Transformエフェクト）</span>
+              <div class="skill-check done" onclick="toggleSkill('s2-2', this)">✓</div>
+            </div>
+            <div class="skill-item" data-skill-id="s2-3">
+              <span class="skill-label">📱 縦型9:16設定（Reels対応）</span>
+              <div class="skill-check done" onclick="toggleSkill('s2-3', this)">✓</div>
+            </div>
+            <div class="skill-item" data-skill-id="s2-4">
+              <span class="skill-label">🔊 オートダッキング（音声自動調整）</span>
+              <div class="skill-check done" onclick="toggleSkill('s2-4', this)">✓</div>
+            </div>
+            <button class="add-skill-btn" id="add-btn-s2" type="button" onclick="showAddSkillForm('s2')">＋ スキルを追加</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage done" id="s3">
+        <div class="stage-head" onclick="toggleStage('s3')">
+          <div class="stage-num">3</div>
+          <div class="stage-title">SNS特化テクニック</div>
+          <div class="stage-badge">✓ 完了</div>
+          <span class="stage-chevron">▼</span>
+        </div>
+        <div class="stage-body">
+          <div class="skill-list">
+            <div class="skill-item" data-skill-id="s3-1">
+              <span class="skill-label">📤 YouTube書き出し（H.264, 1080p）</span>
+              <div class="skill-check done" onclick="toggleSkill('s3-1', this)">✓</div>
+            </div>
+            <div class="skill-item" data-skill-id="s3-2">
+              <span class="skill-label">📲 Reels書き出し（1080×1920）</span>
+              <div class="skill-check done" onclick="toggleSkill('s3-2', this)">✓</div>
+            </div>
+            <div class="skill-item" data-skill-id="s3-3">
+              <span class="skill-label">🎯 ビート同期（音楽に合わせたカット）</span>
+              <div class="skill-check done" onclick="toggleSkill('s3-3', this)">✓</div>
+            </div>
+            <button class="add-skill-btn" id="add-btn-s3" type="button" onclick="showAddSkillForm('s3')">＋ スキルを追加</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage done" id="s4">
+        <div class="stage-head" onclick="toggleStage('s4')">
+          <div class="stage-num">4</div>
+          <div class="stage-title">上級機能の開拓</div>
+          <div class="stage-badge">✓ 完了</div>
+          <span class="stage-chevron">▼</span>
+        </div>
+        <div class="stage-body">
+          <div class="skill-list">
+            <div class="skill-item" data-skill-id="s4-1">
+              <span class="skill-label">🎭 マスク＋キーフレームアニメーション</span>
+              <div class="skill-check done" onclick="toggleSkill('s4-1', this)">✓</div>
+            </div>
+            <div class="skill-item" data-skill-id="s4-2">
+              <span class="skill-label">🔗 After Effects Dynamic Link</span>
+              <div class="skill-check done" onclick="toggleSkill('s4-2', this)">✓</div>
+            </div>
+            <div class="skill-item" data-skill-id="s4-3">
+              <span class="skill-label">⚡ プロキシ編集（軽量化）</span>
+              <div class="skill-check done" onclick="toggleSkill('s4-3', this)">✓</div>
+            </div>
+            <div class="skill-item" data-skill-id="s4-4">
+              <span class="skill-label">📝 MOGRTテンプレート</span>
+              <div class="skill-check done" onclick="toggleSkill('s4-4', this)">✓</div>
+            </div>
+            <button class="add-skill-btn" id="add-btn-s4" type="button" onclick="showAddSkillForm('s4')">＋ スキルを追加</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="complete-banner">
+      🎉 全4ステップを完了！YouTube・Instagram Reelsの動画を独立して編集・書き出しできるレベルに到達しました。
+    </div>
+  </div>
+
+  <!-- インターフェース -->
+  <div id="panel-interface" class="panel" role="tabpanel">
+    <div class="interface-map">
+      <div class="pp-header">
+        <div class="pp-dot" style="background:#ff5f57"></div>
+        <div class="pp-dot" style="background:#febc2e"></div>
+        <div class="pp-dot" style="background:#28c840"></div>
+        <span class="pp-app-name">Adobe Premiere Pro</span>
+      </div>
+      <div class="zone z-source"   id="z-source"   onclick="selectZone('source')">
+        <div class="zone-label">ソースモニター<br><span style="font-size:8px;opacity:.7">クリップ確認</span></div>
+      </div>
+      <div class="zone z-program"  id="z-program"  onclick="selectZone('program')">
+        <div class="zone-label">プログラムモニター<br><span style="font-size:8px;opacity:.7">完成映像プレビュー</span></div>
+      </div>
+      <div class="zone z-controls" id="z-controls" onclick="selectZone('controls')">
+        <div class="zone-label">エフェクト/ルメトリ<br><span style="font-size:8px;opacity:.7">色調整・エフェクト</span></div>
+      </div>
+      <div class="zone z-project"  id="z-project"  onclick="selectZone('project')">
+        <div class="zone-label">プロジェクト<br><span style="font-size:8px;opacity:.7">ファイル管理</span></div>
+      </div>
+      <div class="zone z-timeline" id="z-timeline" onclick="selectZone('timeline')">
+        <div class="zone-label">タイムライン（編集作業台）</div>
+      </div>
+    </div>
+
+    <div class="zone-grid">
+      <button class="zone-btn" onclick="selectZone('source')"><span class="zone-dot" style="background:#7F77DD"></span>ソースモニター</button>
+      <button class="zone-btn" onclick="selectZone('program')"><span class="zone-dot" style="background:#1D9E75"></span>プログラムモニター</button>
+      <button class="zone-btn" onclick="selectZone('timeline')"><span class="zone-dot" style="background:#D85A30"></span>タイムライン</button>
+      <button class="zone-btn" onclick="selectZone('project')"><span class="zone-dot" style="background:#D4537E"></span>プロジェクトパネル</button>
+      <button class="zone-btn" onclick="selectZone('controls')"><span class="zone-dot" style="background:#BA7517"></span>エフェクト/ルメトリ</button>
+    </div>
+
+    <div class="info-panel" id="info-panel">
+      <div class="info-title" id="info-title">パネルを選択してください</div>
+      <div class="info-desc" id="info-desc">上の図またはボタンをクリックすると、各パネルの役割・使い方が表示されます。</div>
+      <div class="info-tips" id="info-tips"></div>
+    </div>
+  </div>
+
+  <!-- ショートカット -->
+  <div id="panel-shortcuts" class="panel" role="tabpanel">
+    <div class="shortcut-grid">
+      <div class="sc-card">
+        <div class="sc-category">再生・移動</div>
+        <div class="sc-row"><span class="sc-name">再生 / 停止</span><span class="sc-key">Space</span></div>
+        <div class="sc-row"><span class="sc-name">1フレーム前 / 後</span><span class="sc-key">← →</span></div>
+        <div class="sc-row"><span class="sc-name">前のクリップへ</span><span class="sc-key">↑</span></div>
+        <div class="sc-row"><span class="sc-name">次のクリップへ</span><span class="sc-key">↓</span></div>
+        <div class="sc-row"><span class="sc-name">シーケンス先頭へ</span><span class="sc-key">Home</span></div>
+      </div>
+      <div class="sc-card">
+        <div class="sc-category">カット・編集</div>
+        <div class="sc-row"><span class="sc-name">カット（レーザーツール）</span><span class="sc-key">⌘K</span></div>
+        <div class="sc-row"><span class="sc-name">削除（間を詰める）</span><span class="sc-key">⌥Delete</span></div>
+        <div class="sc-row"><span class="sc-name">元に戻す</span><span class="sc-key">⌘Z</span></div>
+        <div class="sc-row"><span class="sc-name">マークイン</span><span class="sc-key">I</span></div>
+        <div class="sc-row"><span class="sc-name">マークアウト</span><span class="sc-key">O</span></div>
+      </div>
+      <div class="sc-card">
+        <div class="sc-category">ズーム・表示</div>
+        <div class="sc-row"><span class="sc-name">タイムライン拡大</span><span class="sc-key">+</span></div>
+        <div class="sc-row"><span class="sc-name">タイムライン縮小</span><span class="sc-key">-</span></div>
+        <div class="sc-row"><span class="sc-name">全体を表示</span><span class="sc-key">\</span></div>
+        <div class="sc-row"><span class="sc-name">全選択</span><span class="sc-key">⌘A</span></div>
+        <div class="sc-row"><span class="sc-name">選択ツール</span><span class="sc-key">V</span></div>
+      </div>
+      <div class="sc-card">
+        <div class="sc-category">パネル・書き出し</div>
+        <div class="sc-row"><span class="sc-name">保存</span><span class="sc-key">⌘S</span></div>
+        <div class="sc-row"><span class="sc-name">書き出し</span><span class="sc-key">⌘M</span></div>
+        <div class="sc-row"><span class="sc-name">新規シーケンス</span><span class="sc-key">⌘N</span></div>
+        <div class="sc-row"><span class="sc-name">エフェクトパネル</span><span class="sc-key">⇧5</span></div>
+        <div class="sc-row"><span class="sc-name">ルメトリカラー</span><span class="sc-key">⇧7</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 用語集 -->
+  <div id="panel-terms" class="panel" role="tabpanel">
+    <input type="text" class="term-search" id="term-search" placeholder="用語を検索..." oninput="filterTerms(this.value)">
+    <div class="terms-list" id="terms-list">
+      <div class="term-item" data-tags="シーケンス sequence">
+        <div class="term-word">シーケンス（Sequence）</div>
+        <div class="term-def">動画を組み立てる「編集作業台」。クリップを並べ、切ったり貼ったりする場所。プロジェクトの中に複数作れる。</div>
+      </div>
+      <div class="term-item" data-tags="クリップ clip">
+        <div class="term-word">クリップ（Clip）</div>
+        <div class="term-def">タイムラインに置いた個々の動画・音声・画像のかたまり。ハサミで切ると複数に分割できる。</div>
+      </div>
+      <div class="term-item" data-tags="タイムライン timeline">
+        <div class="term-word">タイムライン（Timeline）</div>
+        <div class="term-def">クリップを時間軸に沿って並べる場所。左が動画の最初、右が最後。トラックが上下に重なり、上のほうが優先表示される。</div>
+      </div>
+      <div class="term-item" data-tags="LUT ルット lut">
+        <div class="term-word">LUT（ルット）</div>
+        <div class="term-def">「Look Up Table」の略。映像にフィルターのような色味を一発で適用できるファイル。映画風・ビンテージ風など多数ある。</div>
+      </div>
+      <div class="term-item" data-tags="ルメトリ lumetri カラー">
+        <div class="term-word">ルメトリカラー（Lumetri Color）</div>
+        <div class="term-def">Premiere Pro内蔵のカラーグレーディングパネル。明るさ・コントラスト・色相・彩度などを細かく調整できる。</div>
+      </div>
+      <div class="term-item" data-tags="キーフレーム keyframe アニメーション">
+        <div class="term-word">キーフレーム（Keyframe）</div>
+        <div class="term-def">「ここからここへ変化する」を指定するポイント。例：2秒で透明度0→4秒で透明度100を設定すると自動でフェードインする。</div>
+      </div>
+      <div class="term-item" data-tags="プロキシ proxy 軽量">
+        <div class="term-word">プロキシ編集（Proxy）</div>
+        <div class="term-def">4K等の重い映像を軽い代替ファイルで編集し、書き出し時だけ元の高画質ファイルを使う方法。Macへの負荷を大幅に下げられる。</div>
+      </div>
+      <div class="term-item" data-tags="MOGRT テンプレート mogrt">
+        <div class="term-word">MOGRTテンプレート</div>
+        <div class="term-def">アニメーション付きテキスト・グラフィックのテンプレートファイル。「Essential Graphics」パネルで使える。テキストや色だけ変えてすぐ使える。</div>
+      </div>
+      <div class="term-item" data-tags="オートダッキング auto ducking 音声">
+        <div class="term-word">オートダッキング（Auto Ducking）</div>
+        <div class="term-def">ナレーションや会話が入ると自動でBGMの音量を下げ、終わったら元に戻す機能。「エッセンシャルサウンド」パネルから設定できる。</div>
+      </div>
+      <div class="term-item" data-tags="Dynamic Link ダイナミックリンク after effects">
+        <div class="term-word">Dynamic Link（ダイナミックリンク）</div>
+        <div class="term-def">After EffectsとPremiere Proをリアルタイムで連携させる仕組み。After Effectsで作ったモーショングラフィックをそのままPremiereで使える。</div>
+      </div>
+      <div class="term-item" data-tags="マークイン マークアウト in out">
+        <div class="term-word">マークイン / マークアウト（In / Out）</div>
+        <div class="term-def">使いたい映像の「始まり（I）」と「終わり（O）」を指定する操作。不要な部分を除いてタイムラインに配置できる。</div>
+      </div>
+      <div class="term-item" data-tags="レンダリング rendering">
+        <div class="term-word">レンダリング（Rendering）</div>
+        <div class="term-def">タイムライン上のエフェクトや編集を計算して映像を生成する処理。重いエフェクト使用時にバーが赤くなったらEnterキーでレンダリング実行。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 書き出し -->
+  <div id="panel-export" class="panel" role="tabpanel">
+    <div class="export-grid">
+      <div class="export-card">
+        <div class="export-platform">▶ YouTube（横型）</div>
+        <div class="export-row"><span class="export-key">フォーマット</span><span class="export-val">H.264</span></div>
+        <div class="export-row"><span class="export-key">解像度</span><span class="export-val">1920 × 1080</span></div>
+        <div class="export-row"><span class="export-key">フレームレート</span><span class="export-val">29.97 or 30 fps</span></div>
+        <div class="export-row"><span class="export-key">ビットレート</span><span class="export-val">16〜40 Mbps</span></div>
+        <div class="export-row"><span class="export-key">音声コーデック</span><span class="export-val">AAC, 320 kbps</span></div>
+        <div class="export-row"><span class="export-key">プリセット</span><span class="export-val">YouTube 1080p</span></div>
+      </div>
+      <div class="export-card">
+        <div class="export-platform">📱 Instagram Reels（縦型）</div>
+        <div class="export-row"><span class="export-key">フォーマット</span><span class="export-val">H.264</span></div>
+        <div class="export-row"><span class="export-key">解像度</span><span class="export-val">1080 × 1920</span></div>
+        <div class="export-row"><span class="export-key">フレームレート</span><span class="export-val">30 fps</span></div>
+        <div class="export-row"><span class="export-key">ビットレート</span><span class="export-val">8〜15 Mbps</span></div>
+        <div class="export-row"><span class="export-key">音声コーデック</span><span class="export-val">AAC, 192 kbps</span></div>
+        <div class="export-row"><span class="export-key">最大ファイルサイズ</span><span class="export-val">4 GB / 60 min</span></div>
+      </div>
+    </div>
+    <div class="export-note">
+      💡 書き出し手順：<strong>⌘M</strong> でエクスポートウィンドウを開く → フォーマット・プリセットを選択 → 保存先を指定 → 「書き出し」ボタン。バックグラウンドで処理したい場合は「キューに追加」でMedia Encoderに送ると、編集を続けながら書き出せます。
+    </div>
+  </div>
+
+</main>
+
+<script>
+const zoneData = {
+  source: {
+    title: "ソースモニター（素材確認の窓）",
+    desc: "プロジェクトパネルのクリップをダブルクリックすると、ここに映像が表示されます。タイムラインに入れる前に「どの部分を使うか」をI（イン）とO（アウト）キーで指定できます。",
+    tips: ["I キーでイン点を設定", "O キーでアウト点を設定", "ドラッグ＆ドロップでタイムラインへ"]
+  },
+  program: {
+    title: "プログラムモニター（完成映像の窓）",
+    desc: "タイムラインで編集中の映像がリアルタイムで表示されます。Spaceで再生/停止。「←→」で1フレームずつ移動して、カットの精度を確認できます。",
+    tips: ["Space で再生/停止", "← → で1フレーム移動", "J / K / L でスロー再生・停止・早送り"]
+  },
+  controls: {
+    title: "エフェクト・ルメトリカラーパネル（加工エリア）",
+    desc: "カラーグレーディング（ルメトリカラー：Shift+7）やエフェクトの追加（Shift+5）を行うパネル群です。タイムライン上のクリップを選択した状態で操作します。",
+    tips: ["⇧7 でルメトリカラーを開く", "⇧5 でエフェクトパネルを開く", "LUTは「入力LUT」から適用"]
+  },
+  timeline: {
+    title: "タイムライン（編集作業台）",
+    desc: "動画を実際に組み立てる中心的なエリア。V1〜V3はビデオトラック（映像）、A1〜A3はオーディオトラック（音声）。上のビデオトラックが優先して表示されます。",
+    tips: ["⌘K でカーソル位置をカット", "+ / - でタイムライン拡大縮小", "\\ キーで全体を表示"]
+  },
+  project: {
+    title: "プロジェクトパネル（素材保管庫）",
+    desc: "インポートしたすべての素材（動画・画像・音声）が格納されます。ここからタイムラインにドラッグ＆ドロップして配置します。ビンを作ってフォルダ整理するのがおすすめです。",
+    tips: ["ダブルクリックでソースモニターに表示", "右クリック→「ビンを新規作成」で整理", "⌘I でメディアをインポート"]
+  }
+};
+
+function selectZone(id) {
+  document.querySelectorAll('.zone, .zone-btn').forEach(el => el.classList.remove('selected', 'active'));
+  const zm = document.getElementById('z-' + id);
+  if (zm) zm.classList.add('selected');
+  document.querySelectorAll('.zone-btn').forEach(btn => {
+    if (btn.getAttribute('onclick') && btn.getAttribute('onclick').includes("'" + id + "'")) {
+      btn.classList.add('active');
+    }
+  });
+  const d = zoneData[id];
+  if (d) {
+    document.getElementById('info-title').textContent = d.title;
+    document.getElementById('info-desc').textContent = d.desc;
+    document.getElementById('info-tips').innerHTML = d.tips.map(t => `<span class="tip-tag">${t}</span>`).join('');
+  }
+}
+
+function switchTab(id) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelector(`[onclick="switchTab('${id}')"]`).classList.add('active');
+  document.getElementById('panel-' + id).classList.add('active');
+}
+
+function toggleStage(id) {
+  document.getElementById(id).classList.toggle('open');
+}
+
+function filterTerms(q) {
+  const q2 = q.toLowerCase();
+  document.querySelectorAll('.term-item').forEach(item => {
+    const tags = item.getAttribute('data-tags').toLowerCase();
+    const text = item.textContent.toLowerCase();
+    item.classList.toggle('hidden', q2 !== '' && !text.includes(q2) && !tags.includes(q2));
+  });
+}
+
+/* ============================================================
+   ここから下は「進み具合の保存」と「スキルの追加」の仕組み。
+   ブラウザの中にある小さな保存箱（localStorage）にデータを
+   書き込むので、ページを閉じてもまた開けば前の状態に戻る。
+   ============================================================ */
+const PROGRESS_KEY = 'pp_hub_progress_v1';
+const CUSTOM_SKILLS_KEY = 'pp_hub_custom_skills_v1';
+
+function loadProgress() {
+  try { return JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {}; }
+  catch (e) { return {}; }
+}
+function saveProgress(data) {
+  try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(data)); }
+  catch (e) { /* 保存できない環境ではあきらめて何もしない */ }
+}
+function loadCustomSkills() {
+  try { return JSON.parse(localStorage.getItem(CUSTOM_SKILLS_KEY)) || {}; }
+  catch (e) { return {}; }
+}
+function saveCustomSkills(data) {
+  try { localStorage.setItem(CUSTOM_SKILLS_KEY, JSON.stringify(data)); }
+  catch (e) { /* 保存できない環境ではあきらめて何もしない */ }
+}
+
+// チェック丸を押したときの処理
+function toggleSkill(id, el) {
+  const nowDone = !el.classList.contains('done');
+  el.classList.toggle('done', nowDone);
+  el.textContent = nowDone ? '✓' : '';
+
+  const progress = loadProgress();
+  progress[id] = nowDone;
+  saveProgress(progress);
+
+  const stage = el.closest('.stage');
+  if (stage) updateStageBadge(stage);
+  updateProgressPill();
+}
+
+// ステージのバッジ（「完了」「進行中」「未着手」）を数え直す
+function updateStageBadge(stage) {
+  const checks = stage.querySelectorAll('.skill-check');
+  const total = checks.length;
+  const done = stage.querySelectorAll('.skill-check.done').length;
+  const badge = stage.querySelector('.stage-badge');
+  stage.classList.remove('done', 'current', 'todo');
+  if (total === 0 || done === 0) {
+    stage.classList.add('todo');
+    badge.textContent = '未着手';
+  } else if (done === total) {
+    stage.classList.add('done');
+    badge.textContent = '✓ 完了';
+  } else {
+    stage.classList.add('current');
+    badge.textContent = `進行中 ${done}/${total}`;
+  }
+}
+
+// 上のヘッダーにある丸いラベルを数え直す
+function updateProgressPill() {
+  const stages = document.querySelectorAll('.stage');
+  const total = stages.length;
+  const done = document.querySelectorAll('.stage.done').length;
+  const pill = document.querySelector('.progress-pill');
+  if (!pill) return;
+  pill.classList.remove('in-progress');
+  if (total > 0 && done === total) {
+    pill.textContent = `全${total}ステップ完了 ✓`;
+  } else {
+    pill.textContent = `${done}/${total} ステップ完了`;
+    pill.classList.add('in-progress');
+  }
+}
+
+// 「＋ スキルを追加」ボタンを押したときに、入力欄を表示する
+function showAddSkillForm(stageId) {
+  const already = document.getElementById('add-form-' + stageId);
+  if (already) { already.querySelector('input').focus(); return; }
+
+  const btn = document.getElementById('add-btn-' + stageId);
+  const form = document.createElement('div');
+  form.className = 'add-skill-form';
+  form.id = 'add-form-' + stageId;
+  form.innerHTML =
+    '<input type="text" class="add-skill-input" placeholder="新しいスキル名を入力" maxlength="60">' +
+    '<button class="add-skill-confirm" type="button">追加</button>' +
+    '<button class="add-skill-cancel" type="button">キャンセル</button>';
+  btn.insertAdjacentElement('afterend', form);
+  btn.style.display = 'none';
+
+  const input = form.querySelector('.add-skill-input');
+  const confirmBtn = form.querySelector('.add-skill-confirm');
+  const cancelBtn = form.querySelector('.add-skill-cancel');
+
+  const closeForm = () => {
+    form.remove();
+    btn.style.display = '';
+  };
+  const commit = () => {
+    const text = input.value.trim();
+    if (text) addSkill(stageId, text);
+    closeForm();
+  };
+
+  confirmBtn.addEventListener('click', commit);
+  cancelBtn.addEventListener('click', closeForm);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') commit();
+    if (e.key === 'Escape') closeForm();
+  });
+  input.focus();
+}
+
+// 新しいスキルを保存して画面にも追加する
+function addSkill(stageId, text) {
+  const id = stageId + '-custom-' + Date.now();
+  const customSkills = loadCustomSkills();
+  if (!customSkills[stageId]) customSkills[stageId] = [];
+  customSkills[stageId].push({ id: id, text: text });
+  saveCustomSkills(customSkills);
+
+  insertSkillItem(stageId, id, text, false);
+
+  const stage = document.getElementById(stageId);
+  if (stage) updateStageBadge(stage);
+  updateProgressPill();
+}
+
+// スキルの行を1つ画面に作る（保存されているものを再現するときにも使う）
+function insertSkillItem(stageId, id, text, done) {
+  const btn = document.getElementById('add-btn-' + stageId);
+  if (!btn) return;
+  const item = document.createElement('div');
+  item.className = 'skill-item';
+  item.setAttribute('data-skill-id', id);
+
+  const label = document.createElement('span');
+  label.className = 'skill-label';
+  label.textContent = text;
+
+  const check = document.createElement('div');
+  check.className = 'skill-check' + (done ? ' done' : '');
+  check.textContent = done ? '✓' : '';
+  check.setAttribute('onclick', `toggleSkill('${id}', this)`);
+
+  item.appendChild(label);
+  item.appendChild(check);
+  btn.insertAdjacentElement('beforebegin', item);
+}
+
+// ページを開いたときに、保存内容を読み込んで画面に反映する
+function initProgress() {
+  // 1. 前に追加したスキルを画面に作り直す
+  const customSkills = loadCustomSkills();
+  Object.keys(customSkills).forEach(stageId => {
+    customSkills[stageId].forEach(skill => {
+      insertSkillItem(stageId, skill.id, skill.text, false);
+    });
+  });
+
+  // 2. 保存されているチェック状態を反映する
+  //    （まだ一度も保存していないスキルは、もともとの表示のままにする）
+  const progress = loadProgress();
+  document.querySelectorAll('.skill-item[data-skill-id]').forEach(item => {
+    const id = item.getAttribute('data-skill-id');
+    const check = item.querySelector('.skill-check');
+    const defaultDone = check.classList.contains('done');
+    const done = Object.prototype.hasOwnProperty.call(progress, id) ? progress[id] : defaultDone;
+    check.classList.toggle('done', done);
+    check.textContent = done ? '✓' : '';
+  });
+
+  // 3. バッジと上部のラベルを数え直す
+  document.querySelectorAll('.stage').forEach(updateStageBadge);
+  updateProgressPill();
+}
+
+document.addEventListener('DOMContentLoaded', initProgress);
+</script>
+</body>
+</html>
