@@ -29,6 +29,7 @@
     --border-accent: #85b7eb;
     --border-success: #97c459;
     --border-warn: #d9a463;
+    --text-danger: #b3261e;
     --radius: 8px;
     --font-sans: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
     --font-mono: 'SF Mono', 'Menlo', monospace;
@@ -55,6 +56,7 @@
       --border-accent: #185fa5;
       --border-success: #3b6d11;
       --border-warn: #8a5211;
+      --text-danger: #ff8a80;
     }
   }
 
@@ -87,8 +89,14 @@
   }
   .app-title { font-size: 17px; font-weight: 500; }
   .app-sub { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
-  .progress-pill {
+  .header-right {
     margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+  }
+  .progress-pill {
     font-size: 12px;
     padding: 4px 12px;
     border-radius: 20px;
@@ -96,12 +104,69 @@
     color: var(--text-success);
     border: 0.5px solid var(--border-success);
     font-weight: 500;
+    white-space: nowrap;
   }
   .progress-pill.in-progress {
     background: var(--bg-accent);
     color: var(--text-accent);
     border-color: var(--border-accent);
   }
+
+  /* ============ クラウド同期（合言葉方式） ============ */
+  .cloud-btn {
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    border: 0.5px solid var(--border);
+    background: var(--surface-1);
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-family: var(--font-sans);
+    white-space: nowrap;
+  }
+  .cloud-btn:hover { border-color: var(--border-accent); color: var(--text-accent); }
+  .cloud-panel {
+    display: none;
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: 260px;
+    background: var(--surface-2);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+    z-index: 200;
+  }
+  .cloud-panel.open { display: block; }
+  .cloud-desc { font-size: 11px; color: var(--text-muted); line-height: 1.5; margin-bottom: 10px; }
+  .cloud-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .cloud-row label { font-size: 11px; color: var(--text-muted); }
+  .cloud-row input {
+    padding: 8px 10px;
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    font-size: 12px;
+    font-family: var(--font-sans);
+    background: var(--surface-1);
+    color: var(--text-primary);
+    outline: none;
+  }
+  .cloud-row input:focus { border-color: var(--border-accent); }
+  .cloud-actions { display: flex; gap: 8px; margin-bottom: 8px; }
+  .cloud-actions button {
+    flex: 1;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: var(--font-sans);
+    border: none;
+  }
+  .cloud-save-btn { background: var(--fill-accent); color: #fff; }
+  .cloud-load-btn { background: var(--surface-1); color: var(--text-secondary); border: 0.5px solid var(--border) !important; }
+  .cloud-status { font-size: 11px; color: var(--text-secondary); line-height: 1.5; }
+  .cloud-status.error { color: var(--text-danger); }
 
   .main {
     max-width: 780px;
@@ -409,7 +474,22 @@
     <div class="app-title">Premiere Pro 学習ハブ</div>
     <div class="app-sub">YouTube & Instagram Reels 編集マスターロードマップ</div>
   </div>
-  <div class="progress-pill">全4ステップ完了 ✓</div>
+  <div class="header-right">
+    <button class="cloud-btn" type="button" onclick="toggleCloudPanel()">☁️ クラウド同期</button>
+    <div class="progress-pill">全4ステップ完了 ✓</div>
+    <div class="cloud-panel" id="cloud-panel">
+      <div class="cloud-desc">合言葉を決めておくと、別のパソコンでもこのページを開いて同じ合言葉を入れれば、記録を呼び出せます。合言葉は人に教えないでください。</div>
+      <div class="cloud-row">
+        <label for="sync-code-input">合言葉</label>
+        <input type="text" id="sync-code-input" placeholder="例：premiere-rio-2026" maxlength="80">
+      </div>
+      <div class="cloud-actions">
+        <button class="cloud-save-btn" type="button" onclick="cloudSave()">保存する</button>
+        <button class="cloud-load-btn" type="button" onclick="cloudLoad()">読み込む</button>
+      </div>
+      <div class="cloud-status" id="cloud-status">まだ同期していません</div>
+    </div>
+  </div>
 </header>
 
 <main class="main">
@@ -715,6 +795,7 @@
 
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const zoneData = {
   source: {
@@ -930,6 +1011,114 @@ function insertSkillItem(stageId, id, text, done) {
   item.appendChild(label);
   item.appendChild(check);
   btn.insertAdjacentElement('beforebegin', item);
+}
+
+/* ============================================================
+   ここから下は「クラウド同期（合言葉方式）」の仕組み。
+   Supabase（無料で使える外部の保存サービス）に、合言葉をカギに
+   して記録を送ったり受け取ったりする。
+   使うには、下の2行に自分のSupabaseプロジェクトの
+   「URL」と「anon public キー」を入れる必要がある。
+   まだ入れていない間は、この機能は何もしない（今まで通り動く）。
+   ============================================================ */
+const SUPABASE_URL = '';       // ← ここにSupabaseの「Project URL」を入れる
+const SUPABASE_ANON_KEY = '';  // ← ここにSupabaseの「anon public」キーを入れる
+const SYNC_TABLE = 'pp_hub_progress';
+const SYNC_CODE_KEY = 'pp_hub_sync_code';
+
+let supabaseClient = null;
+if (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY) {
+  supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+}
+
+// クラウド同期の小さいパネルを開いたり閉じたりする
+function toggleCloudPanel() {
+  const panel = document.getElementById('cloud-panel');
+  const opening = !panel.classList.contains('open');
+  panel.classList.toggle('open', opening);
+  if (opening) {
+    const saved = localStorage.getItem(SYNC_CODE_KEY) || '';
+    document.getElementById('sync-code-input').value = saved;
+  }
+}
+
+// パネルの外をクリックしたら閉じる
+document.addEventListener('click', (e) => {
+  const panel = document.getElementById('cloud-panel');
+  const btn = document.querySelector('.cloud-btn');
+  if (!panel || !panel.classList.contains('open')) return;
+  if (panel.contains(e.target) || (btn && btn.contains(e.target))) return;
+  panel.classList.remove('open');
+});
+
+// 入力欄に書かれている合言葉を取り出して、次回のために覚えておく
+function getSyncCode() {
+  const input = document.getElementById('sync-code-input');
+  const code = input.value.trim();
+  if (code) localStorage.setItem(SYNC_CODE_KEY, code);
+  return code;
+}
+
+function setCloudStatus(message, isError) {
+  const el = document.getElementById('cloud-status');
+  el.textContent = message;
+  el.classList.toggle('error', !!isError);
+}
+
+// 今の進み具合をクラウドに送って保存する
+async function cloudSave() {
+  if (!supabaseClient) {
+    setCloudStatus('クラウド同期の準備がまだです。ファイルの中にSupabaseのURLとキーを入れてください。', true);
+    return;
+  }
+  const code = getSyncCode();
+  if (!code) { setCloudStatus('合言葉を入力してください。', true); return; }
+
+  setCloudStatus('保存しています…');
+  const payload = {
+    progress: loadProgress(),
+    customSkills: loadCustomSkills()
+  };
+  const { error } = await supabaseClient
+    .from(SYNC_TABLE)
+    .upsert({ code: code, data: payload, updated_at: new Date().toISOString() });
+
+  if (error) {
+    setCloudStatus('保存できませんでした：' + error.message, true);
+  } else {
+    setCloudStatus('保存しました（' + new Date().toLocaleString('ja-JP') + '）');
+  }
+}
+
+// クラウドから合言葉に対応する記録を読み込んで、このページに反映する
+async function cloudLoad() {
+  if (!supabaseClient) {
+    setCloudStatus('クラウド同期の準備がまだです。ファイルの中にSupabaseのURLとキーを入れてください。', true);
+    return;
+  }
+  const code = getSyncCode();
+  if (!code) { setCloudStatus('合言葉を入力してください。', true); return; }
+
+  setCloudStatus('読み込んでいます…');
+  const { data, error } = await supabaseClient
+    .from(SYNC_TABLE)
+    .select('data, updated_at')
+    .eq('code', code)
+    .maybeSingle();
+
+  if (error) {
+    setCloudStatus('読み込めませんでした：' + error.message, true);
+    return;
+  }
+  if (!data) {
+    setCloudStatus('その合言葉での記録がまだありません。先にこのページで「保存する」を押してください。', true);
+    return;
+  }
+
+  saveProgress((data.data && data.data.progress) || {});
+  saveCustomSkills((data.data && data.data.customSkills) || {});
+  // 読み込んだ内容をきれいに画面へ反映するため、ページを開き直す
+  location.reload();
 }
 
 // ページを開いたときに、保存内容を読み込んで画面に反映する
